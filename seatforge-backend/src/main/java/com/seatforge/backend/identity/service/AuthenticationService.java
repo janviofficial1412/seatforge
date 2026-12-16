@@ -2,6 +2,8 @@ package com.seatforge.backend.identity.service;
 
 import com.seatforge.backend.identity.dto.LoginRequest;
 import com.seatforge.backend.identity.dto.LoginResponse;
+import com.seatforge.backend.identity.dto.RefreshRequest;
+import com.seatforge.backend.identity.dto.RefreshTokenRotationResult;
 import com.seatforge.backend.identity.entity.User;
 import com.seatforge.backend.identity.repository.UserRepository;
 
@@ -62,6 +64,32 @@ public class AuthenticationService {
                 refreshToken,
                 user.getId(),
                 user.getEmail()
+        );
+    }
+
+    public LoginResponse refresh(RefreshRequest request) {
+
+        RefreshTokenRotationResult result =
+                refreshTokenService.rotateRefreshToken(
+                        request.getRefreshToken()
+                );
+
+        String accessToken = jwtService.generateToken(
+                result.userId(),
+                result.email()
+        );
+
+        return new LoginResponse(
+                accessToken,
+                result.refreshToken(),
+                result.userId(),
+                result.email()
+        );
+    }
+
+    public void logout(RefreshRequest request) {
+        refreshTokenService.revokeRefreshToken(
+                request.getRefreshToken()
         );
     }
 }

@@ -2,6 +2,7 @@ package com.seatforge.backend.identity.controller;
 
 import com.seatforge.backend.identity.dto.LoginRequest;
 import com.seatforge.backend.identity.dto.LoginResponse;
+import com.seatforge.backend.identity.dto.RefreshRequest;
 import com.seatforge.backend.identity.service.AuthenticationService;
 
 import jakarta.validation.Valid;
@@ -47,5 +48,23 @@ public class AuthController {
         LoginResponse response = authenticationService.login(request);
 
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(
+            @Valid @RequestBody RefreshRequest request) {
+
+        return ResponseEntity.ok(
+                authenticationService.refresh(request)
+        );
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<String> logout(
+            @Valid @RequestBody RefreshRequest request) {
+
+        authenticationService.logout(request);
+
+        return ResponseEntity.ok("Logout successful");
     }
 }

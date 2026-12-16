@@ -1,5 +1,6 @@
 package com.seatforge.backend.identity.service;
 
+import com.seatforge.backend.identity.dto.RefreshTokenRotationResult;
 import com.seatforge.backend.identity.entity.RefreshToken;
 import com.seatforge.backend.identity.entity.User;
 import com.seatforge.backend.identity.repository.RefreshTokenRepository;
@@ -65,7 +66,7 @@ public class RefreshTokenService {
     }
 
     @Transactional
-    public String rotateRefreshToken(String rawToken) {
+    public RefreshTokenRotationResult rotateRefreshToken(String rawToken) {
 
         String tokenHash = hashToken(rawToken);
 
@@ -103,9 +104,12 @@ public class RefreshTokenService {
         oldToken.setRevokedAt(OffsetDateTime.now());
         oldToken.setReplacedBy(savedNewToken);
 
+        Long userId = oldToken.getUser().getId();
+        String email = oldToken.getUser().getEmail();
+
         refreshTokenRepository.save(oldToken);
 
-        return newRawToken;
+        return new RefreshTokenRotationResult(newRawToken, userId, email);
     }
 
     private void revokeTokenFamily(UUID familyId) {
@@ -120,5 +124,19 @@ public class RefreshTokenService {
         return Base64.getUrlEncoder()
                 .withoutPadding()
                 .encodeToString(randomBytes);
+    }
+
+    @Transactional
+    public void revokeRefreshToken(String rawToken) {
+
+        String tokenHash = hashToken(rawToken);
+
+        refreshTokenRepository.findByTokenHashForUpdate(tokenHash)
+                .ifPresent(token -> {
+                    if (token.getRevokedAt() == null) {
+                        token.setRevokedAt(OffsetDateTime.now());
+                        refreshTokenRepository.save(token);
+                    }
+                });
     }
 }
